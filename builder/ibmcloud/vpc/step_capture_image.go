@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"net/http"
 	"regexp"
 
 	globaltaggingv1 "github.com/IBM/platform-services-go-sdk/globaltaggingv1"
@@ -131,8 +130,8 @@ func (s *stepCaptureImage) Run(_ context.Context, state multistep.StateBag) mult
 			ui.Error(err.Error())
 			return multistep.ActionHalt
 		}
-		if config.XRequestID != "" {
-			serviceClientOptions.SetDefaultHeaders(http.Header{requestIDHeader: []string{config.XRequestID}})
+		if config.XRequestID != "" || config.XCorrelationID != "" {
+			serviceClientOptions.SetDefaultHeaders(requestIDHeaders(config.XRequestID, config.XCorrelationID))
 		}
 
 		var tagType = new(string)

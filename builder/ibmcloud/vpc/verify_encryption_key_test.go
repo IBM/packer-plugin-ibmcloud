@@ -172,15 +172,17 @@ func TestKMSKeyVerifierAuthenticateError(t *testing.T) {
 
 func TestKMSKeyVerifierRequestID(t *testing.T) {
 	const testReqID = "3f2b8c1e-5a7d-4e9a-9c3b-1d2e4f6a8b0c"
-	var gotReqID string
+	const testCorrID = "9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d"
+	var gotReqID, gotCorrID string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotReqID = r.Header.Get(requestIDHeader)
+		gotCorrID = r.Header.Get(correlationIDHeader)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"resources":[{"id":"key-1"}]}`))
 	}))
 	defer srv.Close()
 
-	v := newKMSKeyVerifierFromAuth(stubAuthenticator{}, testReqID)
+	v := newKMSKeyVerifierFromAuth(stubAuthenticator{}, testReqID, testCorrID)
 	v.client = srv.Client()
 	exists, err := v.keyExists(srv.URL, "inst-9", "key-1")
 	if err != nil || !exists {
@@ -189,16 +191,19 @@ func TestKMSKeyVerifierRequestID(t *testing.T) {
 	if gotReqID != testReqID {
 		t.Errorf("X-Request-ID header = %q, want %q", gotReqID, testReqID)
 	}
+	if gotCorrID != testCorrID {
+		t.Errorf("X-Correlation-ID header = %q, want %q", gotCorrID, testCorrID)
+	}
 }
 
 func TestNewKMSKeyVerifierConstructors(t *testing.T) {
 	const testReqID = "3f2b8c1e-5a7d-4e9a-9c3b-1d2e4f6a8b0c"
-	v1 := newKMSKeyVerifier("api-key", "https://iam.cloud.ibm.com", testReqID)
+	v1 := newKMSKeyVerifier("api-key", "https://iam.cloud.ibm.com", testReqID, testReqID)
 	if v1.requestID != testReqID {
 		t.Errorf("newKMSKeyVerifier requestID = %q, want %q", v1.requestID, testReqID)
 	}
 
-	v2 := newKMSKeyVerifierFromAuth(stubAuthenticator{}, testReqID)
+	v2 := newKMSKeyVerifierFromAuth(stubAuthenticator{}, testReqID, testReqID)
 	if v2.requestID != testReqID {
 		t.Errorf("newKMSKeyVerifierFromAuth requestID = %q, want %q", v2.requestID, testReqID)
 	}

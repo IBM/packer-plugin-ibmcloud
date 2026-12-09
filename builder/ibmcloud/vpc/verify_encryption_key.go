@@ -61,26 +61,29 @@ type kmsKeyVerifier struct {
 	authenticator core.Authenticator
 	client        *http.Client
 	requestID     string
+	correlationID string
 }
 
 var _ keyVerifier = kmsKeyVerifier{}
 
 // newKMSKeyVerifier builds a kmsKeyVerifier that authenticates with the build's IBM Cloud API key.
-func newKMSKeyVerifier(apiKey, iamURL, requestID string) kmsKeyVerifier {
+func newKMSKeyVerifier(apiKey, iamURL, requestID, correlationID string) kmsKeyVerifier {
 	return kmsKeyVerifier{
 		authenticator: &core.IamAuthenticator{ApiKey: apiKey, URL: iamURL},
 		client:        &http.Client{Timeout: 30 * time.Second},
 		requestID:     requestID,
+		correlationID: correlationID,
 	}
 }
 
 // newKMSKeyVerifierFromAuth builds a kmsKeyVerifier using a pre-built authenticator,
 // supporting both the api_key and iam_access_token auth paths.
-func newKMSKeyVerifierFromAuth(auth core.Authenticator, requestID string) kmsKeyVerifier {
+func newKMSKeyVerifierFromAuth(auth core.Authenticator, requestID, correlationID string) kmsKeyVerifier {
 	return kmsKeyVerifier{
 		authenticator: auth,
 		client:        &http.Client{Timeout: 30 * time.Second},
 		requestID:     requestID,
+		correlationID: correlationID,
 	}
 }
 
@@ -95,8 +98,8 @@ func (v kmsKeyVerifier) keyExists(endpoint, instanceID, keyID string) (bool, err
 		return false, fmt.Errorf("building KMS list-keys request: %w", err)
 	}
 	req.Header.Set("Bluemix-Instance", instanceID)
-	if v.requestID != "" {
-		req.Header.Set(requestIDHeader, v.requestID)
+	for k, val := range requestIDHeaders(v.requestID, v.correlationID) {
+		req.Header.Set(k, val[0])
 	}
 	if err := v.authenticator.Authenticate(req); err != nil {
 		return false, fmt.Errorf("authenticating KMS request: %w", err)

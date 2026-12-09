@@ -810,3 +810,43 @@ func TestPrepareXRequestID(t *testing.T) {
 	}
 }
 
+
+func TestPrepareXCorrelationID(t *testing.T) {
+	const reqID = "3f2b8c1e-5a7d-4e9a-9c3b-1d2e4f6a8b0c"
+	const corrID = "9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d"
+	cases := []struct {
+		name       string
+		requestID  string
+		corrID     string
+		wantCorrID string
+		wantReject bool
+	}{
+		{name: "stays empty when not set", requestID: reqID, corrID: "", wantCorrID: ""},
+		{name: "user supplied value is kept", requestID: reqID, corrID: corrID, wantCorrID: corrID},
+		{name: "user supplied value is lowercased", requestID: reqID, corrID: "9A1B2C3D-4E5F-4A6B-8C7D-0E1F2A3B4C5D", wantCorrID: corrID},
+		{name: "invalid value is rejected", requestID: reqID, corrID: "not-a-uuid", wantReject: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := validVPCConfig()
+			c.Comm.SSHUsername = "root"
+			c.XRequestID = tc.requestID
+			c.XCorrelationID = tc.corrID
+
+			_, err := c.Prepare()
+			if tc.wantReject {
+				if err == nil || !strings.Contains(err.Error(), "x_correlation_id must be a valid version 4 UUID") {
+					t.Fatalf("expected rejection for %q, got err = %v", tc.corrID, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if c.XCorrelationID != tc.wantCorrID {
+				t.Errorf("c.XCorrelationID = %q, want %q", c.XCorrelationID, tc.wantCorrID)
+			}
+		})
+	}
+}

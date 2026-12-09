@@ -90,6 +90,8 @@ type Config struct {
 	VPCLog            string `mapstructure:"logging"`
 	ResourceTrackFile string `mapstructure:"resource_track_file"`
 	XRequestID string `mapstructure:"x_request_id"`
+	// Optional. Sent as the X-Correlation-ID header.
+	XCorrelationID string `mapstructure:"x_correlation_id"`
 }
 
 // Prepare processes the build configuration parameters.
@@ -137,6 +139,14 @@ func (c *Config) Prepare(raws ...interface{}) ([]string, error) {
 			c.XRequestID = strings.ToLower(c.XRequestID)
 		} else {
 			errs = packer.MultiErrorAppend(errs, errors.New("x_request_id must be a valid version 4 UUID (e.g. 3f2b8c1e-5a7d-4e9a-9c3b-1d2e4f6a8b0c)"))
+		}
+	}
+
+	if c.XCorrelationID != "" {
+		if uuidV4Pattern.MatchString(c.XCorrelationID) {
+			c.XCorrelationID = strings.ToLower(c.XCorrelationID)
+		} else {
+			errs = packer.MultiErrorAppend(errs, errors.New("x_correlation_id must be a valid version 4 UUID (e.g. 3f2b8c1e-5a7d-4e9a-9c3b-1d2e4f6a8b0c)"))
 		}
 	}
 
