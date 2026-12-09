@@ -3,6 +3,7 @@ package vpc
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/IBM/go-sdk-core/v5/core"
@@ -61,6 +62,9 @@ func (s *stepVerifyInput) Run(_ context.Context, state multistep.StateBag) multi
 			state.Put("error", err)
 			ui.Error(err.Error())
 			return multistep.ActionHalt
+		}
+		if config.XRequestID != "" {
+			serviceClient.SetDefaultHeaders(http.Header{requestIDHeader: []string{config.XRequestID}})
 		}
 		if config.ResourceGroupName != "" {
 			reGrpName := resourcemanagerv2.ListResourceGroupsOptions{
@@ -231,6 +235,9 @@ func (s *stepVerifyInput) Run(_ context.Context, state multistep.StateBag) multi
 			ui.Error(err.Error())
 			return multistep.ActionHalt
 		}
+		if config.XRequestID != "" {
+			globalSearchAPIV2.SetDefaultHeaders(http.Header{requestIDHeader: []string{config.XRequestID}})
+		}
 		if action := verifyCRNs(globalSearchAPIV2, config, ui, state); action != multistep.ActionContinue {
 			return action
 		}
@@ -247,7 +254,7 @@ func (s *stepVerifyInput) Run(_ context.Context, state multistep.StateBag) multi
 			ui.Error(err.Error())
 			return multistep.ActionHalt
 		}
-		if err := verifyEncryptionKeyCRN(config.EncryptionKeyCRN, newKMSKeyVerifierFromAuth(kmsAuth)); err != nil {
+		if err := verifyEncryptionKeyCRN(config.EncryptionKeyCRN, newKMSKeyVerifierFromAuth(kmsAuth, config.XRequestID)); err != nil {
 			err := fmt.Errorf("[ERROR] Encryption crn (%s) information could not be retrieved: %s", config.EncryptionKeyCRN, err)
 			state.Put("error", err)
 			ui.Error(err.Error())

@@ -773,3 +773,40 @@ func TestEndpointEnvVarFallback(t *testing.T) {
 	}
 }
 
+func TestPrepareXRequestID(t *testing.T) {
+	cases := []struct {
+		name       string
+		requestID  string
+		wantID     string
+		wantReject bool
+	}{
+		{name: "empty request id is optional and accepted", requestID: "", wantID: "", wantReject: false},
+		{name: "valid lowercase v4 uuid is accepted", requestID: "3f2b8c1e-5a7d-4e9a-9c3b-1d2e4f6a8b0c", wantID: "3f2b8c1e-5a7d-4e9a-9c3b-1d2e4f6a8b0c", wantReject: false},
+		{name: "valid uppercase v4 uuid is lowercased", requestID: "3F2B8C1E-5A7D-4E9A-9C3B-1D2E4F6A8B0C", wantID: "3f2b8c1e-5a7d-4e9a-9c3b-1d2e4f6a8b0c", wantReject: false},
+		{name: "invalid non-uuid is rejected", requestID: "not-a-uuid", wantReject: true},
+		{name: "invalid uuid v1 is rejected", requestID: "6ba7b810-9dad-11d1-80b4-00c04fd430c8", wantReject: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := validVPCConfig()
+			c.Comm.SSHUsername = "root"
+			c.XRequestID = tc.requestID
+
+			_, err := c.Prepare()
+			if tc.wantReject {
+				if err == nil || !strings.Contains(err.Error(), "x_request_id must be a valid version 4 UUID") {
+					t.Fatalf("expected rejection for %q, got err = %v", tc.requestID, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error for %q: %v", tc.requestID, err)
+			}
+			if c.XRequestID != tc.wantID {
+				t.Errorf("c.XRequestID = %q, want %q", c.XRequestID, tc.wantID)
+			}
+		})
+	}
+}
+
