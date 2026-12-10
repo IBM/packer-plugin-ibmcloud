@@ -180,7 +180,11 @@ Variable | Type  | Required | Description
 **builder variables** |
 type | string |  | Set it as "ibmcloud"
 | |
-api_key | string | Required | The IBM Cloud platform API key.
+api_key | string | Required (or `iam_service_api_key`) | The IBM Cloud platform API key. Mutually exclusive with `iam_service_api_key`.
+| OR |
+iam_service_api_key | string | Required (or `api_key`) | A Service ID API key.
+| |
+desired_iam_id | string | Required with `iam_service_api_key` | The CRN of the service identity the exchanged token should be scoped to.
 region | string | Required | IBM Cloud region where VPC is deployed.
 subnet_id | string | Required* | The VPC Subnet identifier. Provide exactly one of `subnet_id` or `subnet_ids`.
 | OR |
@@ -227,6 +231,7 @@ vsi_boot_vol_capacity | string | Optional | The capacity to use for the volume (
 vsi_boot_vol_profile | string | Optional | User can provide the available profile for the boot volume. Supported profiles: `general-purpose`, `5iops-tier`, `10iops-tier`, `sdp`, `custom`. Refer https://cloud.ibm.com/docs/vpc?topic=vpc-block-storage-profiles&interface=ui for profile info. Requires `vsi_boot_vol_capacity` to be set, except when creating from a snapshot (`vsi_boot_snapshot_id`), where the restored volume inherits the snapshot's size if no capacity is given. Cannot be combined with `vsi_boot_volume_id` (an existing volume keeps its own profile).
 vsi_boot_vol_iops | number | Optional | The maximum I/O operations per second (IOPS) for the boot volume. Only honored when `vsi_boot_vol_profile` is `custom` or `sdp`; the tiered profiles derive IOPS from capacity. Must be within the chosen profile's range for the volume size (enforced by IBM Cloud). Cannot be combined with `vsi_boot_volume_id`.
 vsi_boot_vol_bandwidth | number | Optional | The maximum bandwidth (in megabits per second) for the boot volume. Only honored when `vsi_boot_vol_profile` is `sdp`. If unset, IBM Cloud assigns a default for the profile. Cannot be combined with `vsi_boot_volume_id`.
+boot_volume_allowed_use_instance | string | Optional | A Common Expression Language (CEL) expression defining the `allowed_use.instance` policy evaluated by VPC against instances attaching this boot volume. If the CEL expression is invalid or cannot be evaluated, the instance creation request will fail.
 vsi_data_vol_capacity | number | Optional | Capacity (in gigabytes, 10–32000) of an ephemeral scratch data volume attached to the builder instance. The volume is created with the instance and deleted with it, and is **never part of the captured image** (the image is captured from the boot volume only). Use it to keep large transient build artifacts — package/module caches, downloads, build trees — off the boot volume so they are not exported at image-capture time. Mount it in a provisioner (the disk appears as an unformatted block device) and point your cache/build directories at it; if you do not mount it and redirect writes to it, it has no effect on the captured image. If unset, no data volume is attached.
 vsi_data_vol_profile | string | Optional | Profile for the data volume. Supported profiles: `general-purpose`, `5iops-tier`, `10iops-tier`, `sdp`, `custom`. Requires `vsi_data_vol_capacity` to be set. Defaults to `general-purpose`.
 vsi_data_vol_iops | number | Optional | The maximum I/O operations per second (IOPS) for the data volume. Only honored when `vsi_data_vol_profile` is `custom` or `sdp`; the tiered profiles derive IOPS from capacity. Must be within the chosen profile's range for the volume size (enforced by IBM Cloud).
@@ -250,6 +255,33 @@ winrm_use_ssl | bool | Optional | If true, use HTTPS for WinRM.
 timeout | string | Optional | The amount of time to wait before considering that the provisioner failed. Optional.
 logging | string | Optional | to turn debug log on, pass "debug" as value. Optional.
 resource_track_file | string | Optional | Path to a JSON file where the plugin writes the IBM Cloud resource IDs created during the build (SSH key, instance, floating IP, security group, image, etc.). The file is updated incrementally as resources are created and external tooling can read this file to clean up dangling resources if Packer exits unexpectedly. Optionally, set `PACKER_RESOURCE_TRACKING=1` instead — the file is written as `packer-resources.json` in the working directory.
+
+***********
+
+## Non-Production Environment Variables
+
+### Endpoint overrides
+
+| Environment variable | HCL field equivalent | Service overridden |
+| --- | --- | --- |
+| `IC_IAM_URL` | `iam_url` | IAM token endpoint |
+| `IC_VPC_URL` | `vpc_endpoint_url` | VPC API endpoint |
+| `IC_RC_URL` | `rc_endpoint_url` | Resource Controller endpoint |
+| `IC_GHOST_URL` | `ghost_endpoint_url` | Global Tagging (Ghost) endpoint |
+| `IC_KMS_URL` | Key Protect | Value used as-is |
+| `IC_HPCS_URL` | Hyper Protect Crypto Services | Value used as-is |
+
+### Example — targeting a test environment
+
+```bash
+export IC_IAM_URL="https://iam.test.cloud.ibm.com"
+export IC_VPC_URL="https://us-south-stage01.iaasdev.cloud.ibm.com/v1/"
+export IC_RC_URL="https://resource-controller.test.cloud.ibm.com"
+export IC_GHOST_URL="https://api.global-search-tagging.test.cloud.ibm.com/v2/"
+export IC_KMS_URL="https://us-south.kms.test.cloud.ibm.com"
+export IC_HPCS_URL="https://cfb04451-404c-4ecb-ac78-0ed1f0458daa.api.us-south.hs-crypto.test.cloud.ibm.com"
+
+```
 
 ***********
 

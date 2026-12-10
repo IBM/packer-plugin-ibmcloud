@@ -19,40 +19,42 @@ type Config struct {
 	common.PackerConfig `mapstructure:",squash"`
 	Comm                communicator.Config `mapstructure:",squash"`
 
-	IBMApiKey                 string   `mapstructure:"api_key"`
-	Region                    string   `mapstructure:"region"`
-	Endpoint                  string   `mapstructure:"vpc_endpoint_url"`
-	RCEndpoint                string   `mapstructure:"rc_endpoint_url"`
-	GhostEndpoint             string   `mapstructure:"ghost_endpoint_url"`
-	EncryptionKeyCRN          string   `mapstructure:"encryption_key_crn"`
-	IAMEndpoint               string   `mapstructure:"iam_url"`
-	Zone                      string   `mapstructure-to-hcl2:",skip"`
-	VPCID                     string   `mapstructure-to-hcl2:",skip"`
-	SubnetID                  string   `mapstructure:"subnet_id"`
-	SubnetIDs                 []string `mapstructure:"subnet_ids"`
-	SshKeyType                string   `mapstructure:"ssh_key_type"`
-	CatalogOfferingCRN        string   `mapstructure:"catalog_offering_crn"`
-	CatalogOfferingVersionCRN string   `mapstructure:"catalog_offering_version_crn"`
-	ResourceGroupID           string   `mapstructure:"resource_group_id"`
-	ResourceGroupName         string   `mapstructure:"resource_group_name"`
-	SecurityGroupID           string   `mapstructure:"security_group_id"`
-	VSIBaseImageID            string   `mapstructure:"vsi_base_image_id"`
-	VSIBaseImageName          string   `mapstructure:"vsi_base_image_name"`
-	VSIBootCapacity           int      `mapstructure:"vsi_boot_vol_capacity"`
-	VSIBootProfile            string   `mapstructure:"vsi_boot_vol_profile"`
-	VSIBootIops               int      `mapstructure:"vsi_boot_vol_iops"`
-	VSIBootBandwidth          int      `mapstructure:"vsi_boot_vol_bandwidth"`
-	VSIBootVolumeID           string   `mapstructure:"vsi_boot_volume_id"`
-	VSIBootSnapshotID         string   `mapstructure:"vsi_boot_snapshot_id"`
-	VSIDataCapacity           int      `mapstructure:"vsi_data_vol_capacity"`
-	VSIDataProfile            string   `mapstructure:"vsi_data_vol_profile"`
-	VSIDataIops               int      `mapstructure:"vsi_data_vol_iops"`
-	VSIDataBandwidth          int      `mapstructure:"vsi_data_vol_bandwidth"`
-	VSIProfile                string   `mapstructure:"vsi_profile"`
-	VSIInterface              string   `mapstructure:"vsi_interface"`
-	VSIUserDataFile           string   `mapstructure:"vsi_user_data_file"`
-	VSIUserDataString         string   `mapstructure:"vsi_user_data"`
-
+	IBMApiKey           string `mapstructure:"api_key"`
+	IAMServiceAPIKey    string `mapstructure:"iam_service_api_key"`
+	DesiredIAMID        string `mapstructure:"desired_iam_id"`
+	Region              string `mapstructure:"region"`
+	Endpoint                  string `mapstructure:"vpc_endpoint_url"`
+	RCEndpoint                string `mapstructure:"rc_endpoint_url"`
+	GhostEndpoint             string `mapstructure:"ghost_endpoint_url"`
+	EncryptionKeyCRN          string `mapstructure:"encryption_key_crn"`
+	IAMEndpoint               string `mapstructure:"iam_url"`
+	Zone                      string `mapstructure-to-hcl2:",skip"`
+	VPCID                     string `mapstructure-to-hcl2:",skip"`
+	SubnetID                  string `mapstructure:"subnet_id"`
+  SubnetIDs                 []string `mapstructure:"subnet_ids"`
+	SshKeyType                string `mapstructure:"ssh_key_type"`
+	CatalogOfferingCRN        string `mapstructure:"catalog_offering_crn"`
+	CatalogOfferingVersionCRN string `mapstructure:"catalog_offering_version_crn"`
+	ResourceGroupID           string `mapstructure:"resource_group_id"`
+	ResourceGroupName         string `mapstructure:"resource_group_name"`
+	SecurityGroupID           string `mapstructure:"security_group_id"`
+	VSIBaseImageID            string `mapstructure:"vsi_base_image_id"`
+	VSIBaseImageName          string `mapstructure:"vsi_base_image_name"`
+	VSIBootCapacity           int    `mapstructure:"vsi_boot_vol_capacity"`
+	VSIBootProfile            string `mapstructure:"vsi_boot_vol_profile"`
+	VSIBootIops               int    `mapstructure:"vsi_boot_vol_iops"`
+	VSIBootBandwidth          int    `mapstructure:"vsi_boot_vol_bandwidth"`
+	VSIBootVolumeID           string `mapstructure:"vsi_boot_volume_id"`
+	VSIBootSnapshotID         string `mapstructure:"vsi_boot_snapshot_id"`
+	VSIDataCapacity           int    `mapstructure:"vsi_data_vol_capacity"`
+	VSIDataProfile            string `mapstructure:"vsi_data_vol_profile"`
+	VSIDataIops               int    `mapstructure:"vsi_data_vol_iops"`
+	VSIDataBandwidth          int    `mapstructure:"vsi_data_vol_bandwidth"`
+	VSIProfile                string `mapstructure:"vsi_profile"`
+	VSIInterface              string `mapstructure:"vsi_interface"`
+	VSIUserDataFile           string `mapstructure:"vsi_user_data_file"`
+	VSIUserDataString         string `mapstructure:"vsi_user_data"`
+    VSIBootAllowedUseInstance string `mapstructure:"boot_volume_allowed_use_instance"`
 	ImageName string   `mapstructure:"image_name"`
 	ImageTags []string `mapstructure:"tags"`
 
@@ -102,20 +104,69 @@ func (c *Config) Prepare(raws ...interface{}) ([]string, error) {
 	var errs *packer.MultiError
 	errs = packer.MultiErrorAppend(errs, c.Comm.Prepare(&c.ctx)...)
 
-	if c.IBMApiKey == "" {
-		errs = packer.MultiErrorAppend(errs, errors.New("an ibm_api_key must be specified"))
+	// Exactly one of api_key or iam_service_api_key must be provided.
+	authCount := 0
+	if c.IBMApiKey != "" {
+		authCount++
+	}
+	if c.IAMServiceAPIKey != "" {
+		authCount++
+	}
+	if authCount > 1 {
+		errs = packer.MultiErrorAppend(errs, errors.New("api_key and iam_service_api_key are mutually exclusive; specify only one"))
+	} else if authCount == 0 {
+		errs = packer.MultiErrorAppend(errs, errors.New("one of api_key or iam_service_api_key must be specified"))
+	}
+	// iam_service_api_key requires desired_iam_id for the two-step token exchange.
+	if c.IAMServiceAPIKey != "" && c.DesiredIAMID == "" {
+		errs = packer.MultiErrorAppend(errs, errors.New("desired_iam_id is required when iam_service_api_key is set"))
+	}
+	// desired_iam_id without iam_service_api_key has no effect.
+	if c.DesiredIAMID != "" && c.IAMServiceAPIKey == "" {
+		errs = packer.MultiErrorAppend(errs, errors.New("desired_iam_id requires iam_service_api_key to be set"))
 	}
 
 	if c.Region == "" {
 		errs = packer.MultiErrorAppend(errs, errors.New("a region must be specified"))
 	}
 
-	// Configure IBM Cloud Endpoint and other IBM Cloud API constants
+	// Configure IBM Cloud Endpoint and other IBM Cloud API constants.
+	// Priority for each URL (highest to lowest):
+	//  1. HCL field in the Packer template (vpc_endpoint_url / rc_endpoint_url / iam_url / ghost_endpoint_url)
+	//  2. Environment variable — for targeting non-production IBM Cloud environments:
+	//       IC_IAM_URL    sets the IAM token endpoint
+	//       IC_VPC_URL    sets the VPC API endpoint
+	//       IC_RC_URL     sets the Resource Controller endpoint
+	//       IC_GHOST_URL  sets the Global Tagging (Ghost) endpoint
+	//  3. Hardcoded IBM Cloud production default
+	//
+	// The env var checks below are only reached when the HCL field was not set (== ""),
+	// so an HCL value always wins over any environment variable.
+	if c.IAMEndpoint == "" {
+		if v := os.Getenv("IC_IAM_URL"); v != "" {
+			c.IAMEndpoint = v
+		} else {
+			c.IAMEndpoint = "https://iam.cloud.ibm.com"
+		}
+	}
 	if c.Endpoint == "" {
-		c.Endpoint = "https://" + c.Region + ".iaas.cloud.ibm.com/v1/"
+		if v := os.Getenv("IC_VPC_URL"); v != "" {
+			c.Endpoint = v
+		} else {
+			c.Endpoint = "https://" + c.Region + ".iaas.cloud.ibm.com/v1/"
+		}
 	}
 	if c.RCEndpoint == "" {
-		c.RCEndpoint = "https://resource-controller.cloud.ibm.com"
+		if v := os.Getenv("IC_RC_URL"); v != "" {
+			c.RCEndpoint = v
+		} else {
+			c.RCEndpoint = "https://resource-controller.cloud.ibm.com"
+		}
+	}
+	if c.GhostEndpoint == "" {
+		if v := os.Getenv("IC_GHOST_URL"); v != "" {
+			c.GhostEndpoint = v
+		}
 	}
 	// Only default the tracker file when the user has opted in via the
 	// PACKER_RESOURCE_TRACKING=1 environment variable (analogous to PACKER_LOG=1)

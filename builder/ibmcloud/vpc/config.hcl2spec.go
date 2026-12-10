@@ -64,10 +64,14 @@ type FlatConfig struct {
 	WinRMNoProxy                       *bool             `mapstructure:"winrm_no_proxy" cty:"winrm_no_proxy" hcl:"winrm_no_proxy"`
 	WinRMPort                          *int              `mapstructure:"winrm_port" cty:"winrm_port" hcl:"winrm_port"`
 	WinRMTimeout                       *string           `mapstructure:"winrm_timeout" cty:"winrm_timeout" hcl:"winrm_timeout"`
+	WinRMRetryInterval                 *string           `mapstructure:"winrm_retry_interval" cty:"winrm_retry_interval" hcl:"winrm_retry_interval"`
+	WinRMConnectTimeout                *string           `mapstructure:"winrm_connect_timeout" cty:"winrm_connect_timeout" hcl:"winrm_connect_timeout"`
 	WinRMUseSSL                        *bool             `mapstructure:"winrm_use_ssl" cty:"winrm_use_ssl" hcl:"winrm_use_ssl"`
 	WinRMInsecure                      *bool             `mapstructure:"winrm_insecure" cty:"winrm_insecure" hcl:"winrm_insecure"`
 	WinRMUseNTLM                       *bool             `mapstructure:"winrm_use_ntlm" cty:"winrm_use_ntlm" hcl:"winrm_use_ntlm"`
 	IBMApiKey                          *string           `mapstructure:"api_key" cty:"api_key" hcl:"api_key"`
+	IAMServiceAPIKey                   *string           `mapstructure:"iam_service_api_key" cty:"iam_service_api_key" hcl:"iam_service_api_key"`
+	DesiredIAMID                       *string           `mapstructure:"desired_iam_id" cty:"desired_iam_id" hcl:"desired_iam_id"`
 	Region                             *string           `mapstructure:"region" cty:"region" hcl:"region"`
 	Endpoint                           *string           `mapstructure:"vpc_endpoint_url" cty:"vpc_endpoint_url" hcl:"vpc_endpoint_url"`
 	RCEndpoint                         *string           `mapstructure:"rc_endpoint_url" cty:"rc_endpoint_url" hcl:"rc_endpoint_url"`
@@ -98,6 +102,7 @@ type FlatConfig struct {
 	VSIInterface                       *string           `mapstructure:"vsi_interface" cty:"vsi_interface" hcl:"vsi_interface"`
 	VSIUserDataFile                    *string           `mapstructure:"vsi_user_data_file" cty:"vsi_user_data_file" hcl:"vsi_user_data_file"`
 	VSIUserDataString                  *string           `mapstructure:"vsi_user_data" cty:"vsi_user_data" hcl:"vsi_user_data"`
+	VSIBootAllowedUseInstance          *string           `mapstructure:"boot_volume_allowed_use_instance" cty:"boot_volume_allowed_use_instance" hcl:"boot_volume_allowed_use_instance"`
 	ImageName                          *string           `mapstructure:"image_name" cty:"image_name" hcl:"image_name"`
 	ImageTags                          []string          `mapstructure:"tags" cty:"tags" hcl:"tags"`
 	SkipCreateDefaultSecurityGroupRule *bool             `mapstructure:"skip_create_default_security_group_rule" cty:"skip_create_default_security_group_rule" hcl:"skip_create_default_security_group_rule"`
@@ -182,10 +187,14 @@ func (*FlatConfig) HCL2Spec() map[string]hcldec.Spec {
 		"winrm_no_proxy":                          &hcldec.AttrSpec{Name: "winrm_no_proxy", Type: cty.Bool, Required: false},
 		"winrm_port":                              &hcldec.AttrSpec{Name: "winrm_port", Type: cty.Number, Required: false},
 		"winrm_timeout":                           &hcldec.AttrSpec{Name: "winrm_timeout", Type: cty.String, Required: false},
+		"winrm_retry_interval":                    &hcldec.AttrSpec{Name: "winrm_retry_interval", Type: cty.String, Required: false},
+		"winrm_connect_timeout":                   &hcldec.AttrSpec{Name: "winrm_connect_timeout", Type: cty.String, Required: false},
 		"winrm_use_ssl":                           &hcldec.AttrSpec{Name: "winrm_use_ssl", Type: cty.Bool, Required: false},
 		"winrm_insecure":                          &hcldec.AttrSpec{Name: "winrm_insecure", Type: cty.Bool, Required: false},
 		"winrm_use_ntlm":                          &hcldec.AttrSpec{Name: "winrm_use_ntlm", Type: cty.Bool, Required: false},
 		"api_key":                                 &hcldec.AttrSpec{Name: "api_key", Type: cty.String, Required: false},
+		"iam_service_api_key":                     &hcldec.AttrSpec{Name: "iam_service_api_key", Type: cty.String, Required: false},
+		"desired_iam_id":                          &hcldec.AttrSpec{Name: "desired_iam_id", Type: cty.String, Required: false},
 		"region":                                  &hcldec.AttrSpec{Name: "region", Type: cty.String, Required: false},
 		"vpc_endpoint_url":                        &hcldec.AttrSpec{Name: "vpc_endpoint_url", Type: cty.String, Required: false},
 		"rc_endpoint_url":                         &hcldec.AttrSpec{Name: "rc_endpoint_url", Type: cty.String, Required: false},
@@ -216,6 +225,7 @@ func (*FlatConfig) HCL2Spec() map[string]hcldec.Spec {
 		"vsi_interface":                           &hcldec.AttrSpec{Name: "vsi_interface", Type: cty.String, Required: false},
 		"vsi_user_data_file":                      &hcldec.AttrSpec{Name: "vsi_user_data_file", Type: cty.String, Required: false},
 		"vsi_user_data":                           &hcldec.AttrSpec{Name: "vsi_user_data", Type: cty.String, Required: false},
+		"boot_volume_allowed_use_instance":        &hcldec.AttrSpec{Name: "boot_volume_allowed_use_instance", Type: cty.String, Required: false},
 		"image_name":                              &hcldec.AttrSpec{Name: "image_name", Type: cty.String, Required: false},
 		"tags":                                    &hcldec.AttrSpec{Name: "tags", Type: cty.List(cty.String), Required: false},
 		"skip_create_default_security_group_rule": &hcldec.AttrSpec{Name: "skip_create_default_security_group_rule", Type: cty.Bool, Required: false},
