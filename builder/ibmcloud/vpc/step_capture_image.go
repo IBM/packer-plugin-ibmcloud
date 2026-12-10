@@ -130,6 +130,9 @@ func (s *stepCaptureImage) Run(_ context.Context, state multistep.StateBag) mult
 			ui.Error(err.Error())
 			return multistep.ActionHalt
 		}
+		if config.XRequestID != "" || config.XCorrelationID != "" {
+			serviceClientOptions.SetDefaultHeaders(requestIDHeaders(config.XRequestID, config.XCorrelationID))
+		}
 
 		var tagType = new(string)
 		*tagType = "user"

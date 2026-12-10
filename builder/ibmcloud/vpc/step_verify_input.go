@@ -62,6 +62,9 @@ func (s *stepVerifyInput) Run(_ context.Context, state multistep.StateBag) multi
 			ui.Error(err.Error())
 			return multistep.ActionHalt
 		}
+		if config.XRequestID != "" {
+			serviceClient.SetDefaultHeaders(requestIDHeaders(config.XRequestID, config.XCorrelationID))
+		}
 		if config.ResourceGroupName != "" {
 			reGrpName := resourcemanagerv2.ListResourceGroupsOptions{
 				Name: &config.ResourceGroupName,
@@ -231,6 +234,9 @@ func (s *stepVerifyInput) Run(_ context.Context, state multistep.StateBag) multi
 			ui.Error(err.Error())
 			return multistep.ActionHalt
 		}
+		if config.XRequestID != "" {
+			globalSearchAPIV2.SetDefaultHeaders(requestIDHeaders(config.XRequestID, config.XCorrelationID))
+		}
 		if action := verifyCRNs(globalSearchAPIV2, config, ui, state); action != multistep.ActionContinue {
 			return action
 		}
@@ -247,7 +253,7 @@ func (s *stepVerifyInput) Run(_ context.Context, state multistep.StateBag) multi
 			ui.Error(err.Error())
 			return multistep.ActionHalt
 		}
-		if err := verifyEncryptionKeyCRN(config.EncryptionKeyCRN, newKMSKeyVerifierFromAuth(kmsAuth)); err != nil {
+		if err := verifyEncryptionKeyCRN(config.EncryptionKeyCRN, newKMSKeyVerifierFromAuth(kmsAuth, config.XRequestID, config.XCorrelationID)); err != nil {
 			err := fmt.Errorf("[ERROR] Encryption crn (%s) information could not be retrieved: %s", config.EncryptionKeyCRN, err)
 			state.Put("error", err)
 			ui.Error(err.Error())
