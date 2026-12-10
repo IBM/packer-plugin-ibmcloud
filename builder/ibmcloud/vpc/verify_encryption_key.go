@@ -64,14 +64,6 @@ type kmsKeyVerifier struct {
 
 var _ keyVerifier = kmsKeyVerifier{}
 
-// newKMSKeyVerifier builds a kmsKeyVerifier that authenticates with the build's IBM Cloud API key.
-func newKMSKeyVerifier(apiKey, iamURL string) kmsKeyVerifier {
-	return kmsKeyVerifier{
-		authenticator: &core.IamAuthenticator{ApiKey: apiKey, URL: iamURL},
-		client:        &http.Client{Timeout: 30 * time.Second},
-	}
-}
-
 // newKMSKeyVerifierFromAuth builds a kmsKeyVerifier using a pre-built authenticator,
 // supporting both the api_key and iam_access_token auth paths.
 func newKMSKeyVerifierFromAuth(auth core.Authenticator) kmsKeyVerifier {

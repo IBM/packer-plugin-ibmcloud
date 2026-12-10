@@ -32,11 +32,25 @@ jobs:
         name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.25'
+          go-version-file: go.mod
+      -
+        name: Test
+        run: go test -race -count=1 -timeout=3m ./...
+      -
+        name: Install packer-sdc
+        run: |
+          SDK_VERSION=$(go list -m -f '{{.Version}}' github.com/hashicorp/packer-plugin-sdk)
+          go install "github.com/hashicorp/packer-plugin-sdk/cmd/packer-sdc@${SDK_VERSION}"
+      -
+        name: Plugin check
+        run: |
+          go build -o packer-plugin-ibmcloud .
+          packer-sdc plugin-check packer-plugin-ibmcloud
+          rm packer-plugin-ibmcloud
       -
         name: Describe plugin
         id: plugin_describe
-        run: echo "::set-output name=api_version::$(go run . describe | jq -r '.api_version')"
+        run: echo "api_version=$(go run . describe | jq -r '.api_version')" >> "$GITHUB_OUTPUT"
       -
         name: Import GPG key
         id: import_gpg

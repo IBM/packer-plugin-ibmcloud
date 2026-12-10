@@ -144,8 +144,7 @@ func (p *PostProcessor) PostProcess(ctx context.Context, ui packersdk.Ui, source
 	state.Put("ui", ui)
 
 	// Build the steps
-	steps := []multistep.Step{}
-	steps = []multistep.Step{
+	steps := []multistep.Step{
 		new(vpc.StepGreeting),
 		new(vpc.StepCreateVPCServiceInstance),
 		new(vpc.StepImageExport),

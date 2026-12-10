@@ -115,7 +115,7 @@ func (s *stepCaptureImage) Run(_ context.Context, state multistep.StateBag) mult
 	ui.Say(fmt.Sprintf("Image's Name: %s", config.ImageName))
 	ui.Say(fmt.Sprintf("Image's ID: %s", imageId))
 
-	if config.ImageTags != nil && len(config.ImageTags) > 0 {
+	if len(config.ImageTags) > 0 {
 
 		optGlbTag := globaltaggingv1.GlobalTaggingV1Options{
 			Authenticator: vpcService.Service.Options.Authenticator,
