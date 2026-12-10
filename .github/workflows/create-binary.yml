@@ -21,11 +21,8 @@ jobs:
 #           target: 'https://www.zaproxy.org/'
 
   build:
-    name: build (go v${{ matrix.go-version }})
+    name: build
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        go-version: ['1.25', '1.26']
 
     steps:
     - uses: actions/checkout@v4.0.0
@@ -36,7 +33,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: ${{ matrix.go-version }}
+        go-version-file: go.mod
 
     - name: Setup Packer
       uses: hashicorp/setup-packer@main
@@ -45,14 +42,12 @@ jobs:
         version: "latest"
 
     - name: Install packer-sdc
-      run: go install github.com/hashicorp/packer-plugin-sdk/cmd/packer-sdc@latest
+      run: |
+        SDK_VERSION=$(go list -m -f '{{.Version}}' github.com/hashicorp/packer-plugin-sdk)
+        go install "github.com/hashicorp/packer-plugin-sdk/cmd/packer-sdc@${SDK_VERSION}"
 
     - name: Set Up Dependencies
-      run: |
-        go mod tidy
-        go mod vendor
-        go generate ./builder/ibmcloud/...
-        go mod vendor
+      run: go generate ./builder/ibmcloud/...
 
     - name: Build IBM Cloud Packer Plugin binary
       run: go build .
