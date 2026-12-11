@@ -40,6 +40,12 @@ jobs:
           SDK_VERSION=$(go list -m -f '{{.Version}}' github.com/hashicorp/packer-plugin-sdk)
           go install "github.com/hashicorp/packer-plugin-sdk/cmd/packer-sdc@${SDK_VERSION}"
 
+      # Fails if a committed *.hcl2spec.go is stale relative to its Config struct.
+      - name: Verify generated files are up to date
+        run: |
+          go generate ./builder/ibmcloud/... ./post-processor/...
+          git diff --exit-code -- '*.hcl2spec.go'
+
       # packer-sdc requires the bare binary name (packer-plugin-*), run from the cwd.
       - name: packer-sdc plugin-check
         run: packer-sdc plugin-check packer-plugin-ibmcloud
