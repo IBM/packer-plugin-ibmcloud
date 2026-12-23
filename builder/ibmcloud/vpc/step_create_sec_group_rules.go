@@ -82,7 +82,7 @@ func (s *stepCreateSecurityGroupRules) Run(_ context.Context, state multistep.St
 
 	// Check if we should skip creating the default rule
 	if config.SkipCreateDefaultSecurityGroupRule {
-		ui.Say(fmt.Sprintf("Skipping default security group rule creation (skip_create_default_security_group_rule=true)"))
+		ui.Say("Skipping default security group rule creation (skip_create_default_security_group_rule=true)")
 		ui.Say(fmt.Sprintf("Ensure your security group has appropriate rules for %s connectivity", config.Comm.Type))
 	} else {
 		// Collect all remote configurations

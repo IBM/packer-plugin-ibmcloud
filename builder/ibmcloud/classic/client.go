@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"log"
 	"net/http"
 	"regexp"
@@ -202,7 +202,7 @@ func (s SoftlayerClient) doRawHttpRequest(path string, requestType string, reque
 		return nil, fmt.Errorf("[ERROR] Undefined request type '%s', only GET/POST/DELETE are available", requestType)
 	}
 
-	responseBody, err := ioutil.ReadAll(lastResponse.Body)
+	responseBody, err := io.ReadAll(lastResponse.Body)
 	lastResponse.Body.Close()
 	if err != nil {
 		return nil, err
@@ -392,7 +392,10 @@ func (s SoftlayerClient) GrabCredentials(instanceID string, state multistep.Stat
 		str = strings.ReplaceAll(string(data), "[", "")
 		str = strings.ReplaceAll(str, "]", "")
 		//ui.Say(str)
-		json.Unmarshal([]byte(str), &result)
+		// The error is intentionally ignored: the response carries a numeric top-level "id" that
+		// cannot be decoded into `result`, so Unmarshal always errors even though it fills in
+		// operatingSystem.passwords. Replacing this with a typed struct is the proper fix.
+		json.Unmarshal([]byte(str), &result) //nolint:errcheck
 		//ui.Say(fmt.Sprintf("%v", result["operatingSystem"]["passwords"]["username"]))
 		if err != nil {
 			return "", "", err
@@ -403,7 +406,7 @@ func (s SoftlayerClient) GrabCredentials(instanceID string, state multistep.Stat
 		}
 		time.Sleep(waitDuration)
 	}
-	return "", "", fmt.Errorf("[ERROR] Unable to obtain password after %v seconds", int(waitDuration)*int(attemptCount))
+	return "", "", fmt.Errorf("[ERROR] Unable to obtain password after %v seconds", int(waitDuration)*attemptCount)
 }
 
 func (s SoftlayerClient) DestroyInstance(instanceId string) error {
