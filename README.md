@@ -240,6 +240,8 @@ image_name | string | Optional | The name of the resulting custom image that wil
 encryption_key_crn | string | Optional | The CRN of the [Key Protect Root Key](https://cloud.ibm.com/docs/key-protect?topic=key-protect-getting-started-tutorial) or [Hyper Protect Crypto Services Root Key](https://cloud.ibm.com/docs/hs-crypto?topic=hs-crypto-get-started) for this resource.
 communicator | string | Required | Communicators are the mechanism Packer uses to upload files, execute scripts, etc. with the machine being created. Choose between "ssh" (for Linux) and "winrm" (for Windows). Required.
 tags | list | Optional | List of user tags for this image. Tags can be made as `key:value` pair or in `label` format.
+image_deprecation_at | string | Optional | RFC 3339 timestamp (e.g. `2027-01-31T00:00:00Z`) at which the resulting image is deprecated. Must not be in the past, and must be earlier than `image_obsolescence_at` if both are set.
+image_obsolescence_at | string | Optional | RFC 3339 timestamp (e.g. `2027-06-30T00:00:00Z`) at which the resulting image becomes obsolete. Must not be in the past, and must be later than `image_deprecation_at` if both are set.
 ***Linux Communicator Variables*** |
 ssh_username | string | Optional | The username to connect to SSH with. Defaults to root.
 ssh_port | int | Optional | The port that SSH will be available on. Defaults to port 22.

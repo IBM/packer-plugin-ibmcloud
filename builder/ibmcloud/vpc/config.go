@@ -62,6 +62,9 @@ type Config struct {
     VSIBootAllowedUseInstance string `mapstructure:"boot_volume_allowed_use_instance"`
 	ImageName string   `mapstructure:"image_name"`
 	ImageTags []string `mapstructure:"tags"`
+	// Optional RFC 3339 timestamps (e.g. 2027-01-31T00:00:00Z) set on the captured image.
+	ImageDeprecationAt  string `mapstructure:"image_deprecation_at"`
+	ImageObsolescenceAt string `mapstructure:"image_obsolescence_at"`
 
 	// Security Group Rule Configuration
 	SkipCreateDefaultSecurityGroupRule bool     `mapstructure:"skip_create_default_security_group_rule"`
@@ -330,6 +333,25 @@ func (c *Config) Prepare(raws ...interface{}) ([]string, error) {
 			errs = packer.MultiErrorAppend(
 				errs, fmt.Errorf("failed to read user-data-file: %s", err))
 		}
+	}
+
+	var deprecationAt, obsolescenceAt time.Time
+	if c.ImageDeprecationAt != "" {
+		if deprecationAt, err = time.Parse(time.RFC3339, c.ImageDeprecationAt); err != nil {
+			errs = packer.MultiErrorAppend(errs, fmt.Errorf("image_deprecation_at must be an RFC 3339 timestamp (e.g. 2027-01-31T00:00:00Z): %s", err))
+		} else if deprecationAt.Before(currentTime) {
+			errs = packer.MultiErrorAppend(errs, errors.New("image_deprecation_at must not be in the past"))
+		}
+	}
+	if c.ImageObsolescenceAt != "" {
+		if obsolescenceAt, err = time.Parse(time.RFC3339, c.ImageObsolescenceAt); err != nil {
+			errs = packer.MultiErrorAppend(errs, fmt.Errorf("image_obsolescence_at must be an RFC 3339 timestamp (e.g. 2027-01-31T00:00:00Z): %s", err))
+		} else if obsolescenceAt.Before(currentTime) {
+			errs = packer.MultiErrorAppend(errs, errors.New("image_obsolescence_at must not be in the past"))
+		}
+	}
+	if !deprecationAt.IsZero() && !obsolescenceAt.IsZero() && !obsolescenceAt.After(deprecationAt) {
+		errs = packer.MultiErrorAppend(errs, errors.New("image_obsolescence_at must be later than image_deprecation_at"))
 	}
 
 	if c.ImageName == "" {
