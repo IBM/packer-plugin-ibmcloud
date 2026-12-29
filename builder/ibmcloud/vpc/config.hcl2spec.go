@@ -105,6 +105,8 @@ type FlatConfig struct {
 	VSIBootAllowedUseInstance          *string           `mapstructure:"boot_volume_allowed_use_instance" cty:"boot_volume_allowed_use_instance" hcl:"boot_volume_allowed_use_instance"`
 	ImageName                          *string           `mapstructure:"image_name" cty:"image_name" hcl:"image_name"`
 	ImageTags                          []string          `mapstructure:"tags" cty:"tags" hcl:"tags"`
+	ImageDeprecationAt                 *string           `mapstructure:"image_deprecation_at" cty:"image_deprecation_at" hcl:"image_deprecation_at"`
+	ImageObsolescenceAt                *string           `mapstructure:"image_obsolescence_at" cty:"image_obsolescence_at" hcl:"image_obsolescence_at"`
 	SkipCreateDefaultSecurityGroupRule *bool             `mapstructure:"skip_create_default_security_group_rule" cty:"skip_create_default_security_group_rule" hcl:"skip_create_default_security_group_rule"`
 	SecurityGroupRuleRemoteCIDR        []string          `mapstructure:"security_group_rule_remote_cidr" cty:"security_group_rule_remote_cidr" hcl:"security_group_rule_remote_cidr"`
 	SecurityGroupRuleRemoteAddress     []string          `mapstructure:"security_group_rule_remote_address" cty:"security_group_rule_remote_address" hcl:"security_group_rule_remote_address"`
@@ -230,6 +232,8 @@ func (*FlatConfig) HCL2Spec() map[string]hcldec.Spec {
 		"boot_volume_allowed_use_instance":        &hcldec.AttrSpec{Name: "boot_volume_allowed_use_instance", Type: cty.String, Required: false},
 		"image_name":                              &hcldec.AttrSpec{Name: "image_name", Type: cty.String, Required: false},
 		"tags":                                    &hcldec.AttrSpec{Name: "tags", Type: cty.List(cty.String), Required: false},
+		"image_deprecation_at":                    &hcldec.AttrSpec{Name: "image_deprecation_at", Type: cty.String, Required: false},
+		"image_obsolescence_at":                   &hcldec.AttrSpec{Name: "image_obsolescence_at", Type: cty.String, Required: false},
 		"skip_create_default_security_group_rule": &hcldec.AttrSpec{Name: "skip_create_default_security_group_rule", Type: cty.Bool, Required: false},
 		"security_group_rule_remote_cidr":         &hcldec.AttrSpec{Name: "security_group_rule_remote_cidr", Type: cty.List(cty.String), Required: false},
 		"security_group_rule_remote_address":      &hcldec.AttrSpec{Name: "security_group_rule_remote_address", Type: cty.List(cty.String), Required: false},

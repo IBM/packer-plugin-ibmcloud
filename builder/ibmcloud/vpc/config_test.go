@@ -3,6 +3,7 @@ package vpc
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/IBM/vpc-go-sdk/vpcv1"
 )
@@ -846,6 +847,52 @@ func TestPrepareXCorrelationID(t *testing.T) {
 			}
 			if c.XCorrelationID != tc.wantCorrID {
 				t.Errorf("c.XCorrelationID = %q, want %q", c.XCorrelationID, tc.wantCorrID)
+			}
+		})
+	}
+}
+
+func TestPrepareImageLifecycleDates(t *testing.T) {
+	now := time.Now().UTC()
+	dep := now.Add(24 * time.Hour).Format(time.RFC3339)
+	obs := now.Add(48 * time.Hour).Format(time.RFC3339)
+	past := now.Add(-24 * time.Hour).Format(time.RFC3339)
+
+	cases := []struct {
+		name    string
+		dep     string
+		obs     string
+		wantErr string
+	}{
+		{"unset", "", "", ""},
+		{"both valid", dep, obs, ""},
+		{"deprecation only", dep, "", ""},
+		{"obsolescence only", "", obs, ""},
+		{"bad deprecation format", "tomorrow", "", "image_deprecation_at must be an RFC 3339"},
+		{"bad obsolescence format", "", "2027-01-01", "image_obsolescence_at must be an RFC 3339"},
+		{"deprecation in past", past, "", "image_deprecation_at must not be in the past"},
+		{"obsolescence in past", "", past, "image_obsolescence_at must not be in the past"},
+		{"obsolescence before deprecation", obs, dep, "image_obsolescence_at must be later than image_deprecation_at"},
+		{"obsolescence equals deprecation", dep, dep, "image_obsolescence_at must be later than image_deprecation_at"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := validVPCConfig()
+			c.Comm.SSHUsername = "root"
+			c.ImageDeprecationAt = tc.dep
+			c.ImageObsolescenceAt = tc.obs
+
+			_, err := c.Prepare()
+
+			if tc.wantErr == "" {
+				if err != nil {
+					t.Errorf("unexpected error: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Errorf("want error containing %q, got %v", tc.wantErr, err)
 			}
 		})
 	}

@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"log"
 	"regexp"
+	"time"
 
 	globaltaggingv1 "github.com/IBM/platform-services-go-sdk/globaltaggingv1"
 	"github.com/IBM/vpc-go-sdk/vpcv1"
+	"github.com/go-openapi/strfmt"
 	"github.com/hashicorp/packer-plugin-sdk/multistep"
 	"github.com/hashicorp/packer-plugin-sdk/packer"
 )
@@ -63,6 +65,18 @@ func (s *stepCaptureImage) Run(_ context.Context, state multistep.StateBag) mult
 		SourceVolume: &vpcv1.VolumeIdentityByID{
 			ID: &bootVolumeId,
 		},
+	}
+
+	// Lifecycle dates were validated as RFC 3339 in Config.Prepare.
+	if config.ImageDeprecationAt != "" {
+		t, _ := time.Parse(time.RFC3339, config.ImageDeprecationAt)
+		dt := strfmt.DateTime(t)
+		imagePrototype.DeprecationAt = &dt
+	}
+	if config.ImageObsolescenceAt != "" {
+		t, _ := time.Parse(time.RFC3339, config.ImageObsolescenceAt)
+		dt := strfmt.DateTime(t)
+		imagePrototype.ObsolescenceAt = &dt
 	}
 
 	// Encryption key to create an encrypted image
