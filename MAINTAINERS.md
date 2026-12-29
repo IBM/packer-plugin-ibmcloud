@@ -5,3 +5,4 @@
 
 ## IBM Packer Plugin - VPC Infrastructure
 * Astha Jain - astha.jain@ibm.com
+* Deepak Selvakumar - Deepak.Selvakumar@ibm.com

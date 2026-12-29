@@ -7,7 +7,6 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"os"
 	"strings"
@@ -64,7 +63,7 @@ func (s *stepCreateSshKey) Run(_ context.Context, state multistep.StateBag) mult
 		ui.Say(fmt.Sprintf("Writing Private SSH Key to a file %s", privatefilepath))
 		privatekey := string(pem.EncodeToMemory(&privBlk))
 		privateKey := []byte(fmt.Sprintf("%s\n", privatekey))
-		err = ioutil.WriteFile(privatefilepath, privateKey, 0600)
+		err = os.WriteFile(privatefilepath, privateKey, 0600)
 		if err != nil {
 			err := fmt.Errorf("[ERROR] Failed to write Private SSH Key to file: %s", err)
 			state.Put("error", err)
@@ -95,9 +94,8 @@ func (s *stepCreateSshKey) Run(_ context.Context, state multistep.StateBag) mult
 	// Writing Public key to file
 	if publicfilepath != "" {
 		ui.Say(fmt.Sprintf("Writing Public SSH Key to a file %s", publicfilepath))
-		pubkey := string(publicKey)
-		pubKey := []byte(fmt.Sprintf("%s\n", pubkey))
-		err = ioutil.WriteFile(publicfilepath, pubKey, 0600)
+		pubKey := []byte(fmt.Sprintf("%s\n", publicKey))
+		err = os.WriteFile(publicfilepath, pubKey, 0600)
 		if err != nil {
 			err := fmt.Errorf("[ERROR] Failed to write Public SSH Key to file: %s", err)
 			state.Put("error", err)

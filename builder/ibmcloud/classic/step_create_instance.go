@@ -21,7 +21,7 @@ func (s *stepCreateInstance) Run(_ context.Context, state multistep.StateBag) mu
 
 	// The ssh_key_id can be empty if the user specified a private key
 	sshKeyId := state.Get("ssh_key_id")
-	var ProvisioningSshKeyId int64 = config.ProvisioningSshKeyId
+	ProvisioningSshKeyId := config.ProvisioningSshKeyId
 	//var ProvisioningSshKeyId int64 = 767401
 	if sshKeyId != nil {
 		ProvisioningSshKeyId = sshKeyId.(int64)

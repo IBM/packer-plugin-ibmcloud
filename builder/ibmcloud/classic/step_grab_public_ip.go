@@ -3,7 +3,6 @@ package classic
 import (
 	"context"
 	"fmt"
-	"io/ioutil"
 	"os"
 
 	"github.com/hashicorp/packer-plugin-sdk/multistep"
@@ -47,7 +46,7 @@ func (s *stepGrabPublicIP) Run(_ context.Context, state multistep.StateBag) mult
 
 	ipAddressBytes := []byte(fmt.Sprintf("%s\n", ipAddress))
 
-	err = ioutil.WriteFile(hostsFilePath, ipAddressBytes, 0644)
+	err = os.WriteFile(hostsFilePath, ipAddressBytes, 0644)
 	if err != nil {
 		err := fmt.Errorf("[ERROR] Failed to write ip address to file %s", hostsFilePath)
 		state.Put("error", err)

@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: vet, test, plugin-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          # Single source of truth for the Go version.
+          go-version-file: go.mod
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test -race -count=1 -timeout=3m ./...
+
+      - name: Build plugin binary
+        run: go build -o packer-plugin-ibmcloud .
+
+      - name: Install packer-sdc
+        run: |
+          SDK_VERSION=$(go list -m -f '{{.Version}}' github.com/hashicorp/packer-plugin-sdk)
+          go install "github.com/hashicorp/packer-plugin-sdk/cmd/packer-sdc@${SDK_VERSION}"
+
+      # Fails if a committed *.hcl2spec.go is stale relative to its Config struct.
+      - name: Verify generated files are up to date
+        run: |
+          go generate ./builder/ibmcloud/... ./post-processor/...
+          git diff --exit-code -- '*.hcl2spec.go'
+
+      # packer-sdc requires the bare binary name (packer-plugin-*), run from the cwd.
+      - name: packer-sdc plugin-check
+        run: packer-sdc plugin-check packer-plugin-ibmcloud
+
+  lint:
+    name: golangci-lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.12.2
